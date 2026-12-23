@@ -16,7 +16,7 @@ function try
         case clone worktree init
             set cmd (/usr/bin/env ruby "$script_path" --path "$tries_path" $argv 2>/dev/tty | string collect)
         case '*'
-            set cmd (/usr/bin/env ruby "$script_path" cd --path "$tries_path" $argv 2>/dev/tty | string collect)
+            set cmd (/usr/bin/env ruby "$script_path" exec --path "$tries_path" $argv 2>/dev/tty | string collect)
     end
     set -l rc $status
 
