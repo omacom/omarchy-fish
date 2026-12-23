@@ -13,6 +13,7 @@ function tdlm
     set -l ai2 $argv[2]
     set -l base_dir (pwd)
     set -l first true
+    set -l tdl_command (string escape -- tdl $ai $ai2 | string join ' ')
 
     set -l session_name (basename $base_dir | tr '.:' '--')
     tmux rename-session $session_name
@@ -22,11 +23,11 @@ function tdlm
             set -l dirpath (string trim --right --chars=/ "$dir")
 
             if test "$first" = "true"
-                tmux send-keys -t $TMUX_PANE "cd '$dirpath' && tdl $ai $ai2" C-m
-                set -l first false
+                tmux send-keys -t $TMUX_PANE "cd $(string escape -- $dirpath) && $tdl_command" C-m
+                set first false
             else
                 set -l pane_id (tmux new-window -c "$dirpath" -P -F '#{pane_id}')
-                tmux send-keys -t $pane_id "tdl $ai $ai2" C-m
+                tmux send-keys -t $pane_id "$tdl_command" C-m
             end
         end
     end
