@@ -8,6 +8,11 @@ function iso2sd --description 'Write ISO file to SD card'
   set -l iso $argv[1]
   set -l drive $argv[2]
 
+  if not test -f "$iso" -a -r "$iso"
+    echo "Error: $iso does not exist or is not a readable file."
+    return 1
+  end
+
   if test -z "$drive"
     set -l available_sds (lsblk -dpno NAME | grep -E '/dev/sd')
 
@@ -16,12 +21,18 @@ function iso2sd --description 'Write ISO file to SD card'
       return 1
     end
 
-    set drive (omarchy-drive-select "$available_sds")
+    # One drive per line: quoting the list would join them all into one choice.
+    set drive (omarchy-drive-select (string join \n -- $available_sds | string collect))
 
     if test -z "$drive"
       echo "No drive selected"
       return 1
     end
+  end
+
+  if not test -b "$drive"
+    echo "Error: $drive is not a block device."
+    return 1
   end
 
   sudo dd bs=4M status=progress oflag=sync if="$iso" of="$drive"
