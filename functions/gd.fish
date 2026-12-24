@@ -3,13 +3,17 @@ function gd
         set -l cwd (pwd)
         set -l worktree (basename $cwd)
 
-        set -l root (string replace -r '--.*' '' $worktree)
-        set -l branch (string replace -r '.*?--' '' $worktree)
+        # split on first `--`
+        set -l root (string replace -r -- '--.*' '' $worktree)
 
+        # Protect against accidentally nuking a non-worktree directory
         if test "$root" != "$worktree"
-            cd "../$root"
+            set -l branch (git branch --show-current 2>/dev/null)
+            builtin cd "../$root"; or return 1
             git worktree remove $cwd --force; or return 1
-            git branch -D $branch
+            if test -n "$branch"
+                git branch -D $branch
+            end
         end
     end
 end
