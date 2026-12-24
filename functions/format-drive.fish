@@ -4,6 +4,9 @@ function format-drive
     echo "Example: format-drive /dev/sda 'My Stuff'"
     printf "\nAvailable drives:\n"
     lsblk -d -o NAME -n | awk '{print "/dev/"$1}'
+  else if not test -b "$argv[1]"
+    echo "Error: $argv[1] is not a block device."
+    return 1
   else
     set device $argv[1]
     set label $argv[2]
@@ -11,12 +14,14 @@ function format-drive
     read -P "Are you sure you want to continue? (y/N): " confirm
     if string match -qr '^[Yy]$' -- $confirm
       sudo wipefs -a $device
+      or begin; echo "Error: failed to wipe $device."; return 1; end
       sudo dd if=/dev/zero of="$device" bs=1M count=100 status=progress
-      sudo parted -s $device mklabel gpt
-      sudo parted -s $device mkpart primary 1MiB 100%
-      sudo parted -s $device set 1 msftdata on
+      or begin; echo "Error: failed to zero $device."; return 1; end
+      sudo parted -s $device mklabel gpt mkpart primary 1MiB 100% set 1 msftdata on
+      or begin; echo "Error: failed to partition $device."; return 1; end
 
-      if string match -q '*nvme*' -- $device
+      # nvme0n1 and mmcblk0 end in a digit, so their partitions start with a p.
+      if string match -qr '[0-9]$' -- $device
         set partition "$device"p1
       else
         set partition "$device"1
@@ -25,9 +30,12 @@ function format-drive
       sudo partprobe $device; or true
       sudo udevadm settle; or true
 
-      sudo mkfs.exfat -n "$label" "$partition"
-
-      echo "Drive $device formatted as exFAT and labeled '$label'."
+      if sudo mkfs.exfat -n "$label" "$partition"
+        echo "Drive $device formatted as exFAT and labeled '$label'."
+      else
+        echo "Error: failed to format $partition as exFAT."
+        return 1
+      end
     end
   end
 end
