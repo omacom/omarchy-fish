@@ -18,7 +18,7 @@ function try
         case '*'
             set cmd (/usr/bin/env ruby "$script_path" cd --path "$tries_path" $argv 2>/dev/tty | string collect)
     end
-    set -l rc $status
+    set -l rc $pipestatus[1]
 
     if test $rc -eq 0
         if string match -q "*try something!*" -- $cmd
@@ -28,5 +28,6 @@ function try
         end
     else
         printf "%s\n" $cmd
+        return $rc
     end
 end
